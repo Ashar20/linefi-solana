@@ -55,15 +55,14 @@ export function RollupFeed({ position, pos, active }: { position: PublicKey | nu
       busy = true;
       try {
         const list = await er.getSignaturesForAddress(position, { limit: 60 }, "confirmed");
-        const fresh = list.filter((x) => !x.err && !seen.current.has(x.signature) && (x.blockTime ?? round) >= round - 5).slice(0, 12);
+        const fresh = list.filter((x) => !x.err && !seen.current.has(x.signature) && (x.blockTime ?? round) >= round - 5).slice(0, 6);
         const got = await Promise.all(
           fresh.map(async (x) => {
             let tx;
             try {
               tx = await er.getTransaction(x.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
             } catch {
-              seen.current.add(x.signature);
-              return null;
+              return null; // rate-limited or not indexed yet: retry on the next poll
             }
             if (!tx || !posRef.current) return null;
             seen.current.add(x.signature);
