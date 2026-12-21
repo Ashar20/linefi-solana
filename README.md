@@ -2,7 +2,7 @@
 
 **Sketch your call on the chart. A MagicBlock Ephemeral Rollup turns it into 59 one-second trades, scored live on-chain by a crank nobody controls — with one VRF Wild Second worth 5× — and you walk away with a Line Card NFT of your call.**
 
-▶ **Play (devnet, no wallet needed):** LIVE_URL
+▶ **Play (devnet, no wallet needed):** [linefi-solana.vercel.app](https://linefi-solana.vercel.app)
 🧾 **Program (devnet):** [`DYZDcWAawdGvAqVFaaqmzEiz5E9yxXsghBcTCWeNFXUE`](https://explorer.solana.com/address/DYZDcWAawdGvAqVFaaqmzEiz5E9yxXsghBcTCWeNFXUE?cluster=devnet)
 🎬 **Demo video:** DEMO_URL
 
@@ -45,21 +45,21 @@ A prediction game that scores every second normally needs a trusted server: it r
 
 ## MagicBlock integration — proof table
 
-Latest end-to-end run: [`linefi/evidence/e2e-run.json`](linefi/evidence/e2e-run.json) (Wild Second **1**, 26/53 moves called, score **52.63%**, paid **0.0204 SOL** on a 0.02 SOL stake).
+Latest end-to-end run: [`linefi/evidence/e2e-run.json`](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/evidence/e2e-run.json) (Wild Second **1**, 26/53 moves called, score **52.63%**, paid **0.0204 SOL** on a 0.02 SOL stake).
 
 | Requirement | Code | On-chain proof |
 |---|---|---|
-| ER-enabled program | `#[ephemeral]` [lib.rs:51](linefi/programs/linefi/src/lib.rs#L51) | [program](https://explorer.solana.com/address/DYZDcWAawdGvAqVFaaqmzEiz5E9yxXsghBcTCWeNFXUE?cluster=devnet) |
-| Delegate position to ER | `delegate_position` [lib.rs:112](linefi/programs/linefi/src/lib.rs#L112), `#[delegate]` [contexts.rs:32](linefi/programs/linefi/src/contexts.rs#L32) | [open+delegate](https://explorer.solana.com/tx/5DybFLGoU6zKhDsEWk7c8w8jRmBepSXhBmE2j15Uk4PREdne2GQYEp1XriJ76sjBhnKpyW2rh6CTSxZaVs6d93Rn?cluster=devnet) (base) |
-| VRF request (CPI) | `start_round` → `invoke_signed_vrf` [lib.rs:150](linefi/programs/linefi/src/lib.rs#L150) | [start_round](https://explorer.solana.com/tx/4kxx9SfGNrS4wAKpzPFsEvdK5WxgF54fGrmwqc7FoKa1k4oBw51KhTpdRxdfhhVGkLmxoTJpLjLBvxxR1x3VeDbP?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app) (ER) |
-| VRF callback → Wild Second | `reveal_wild` [lib.rs:179](linefi/programs/linefi/src/lib.rs#L179), `#[vrf_callback]` [contexts.rs:43](linefi/programs/linefi/src/contexts.rs#L43) | [reveal_wild](https://explorer.solana.com/tx/JexduU4NMAowEYnAy7N2fQFGhXEzKD9Dop6oJav3nU5j1a1UEF7pqLTXPegqRiRNVKo4rRDeGTc24vjWaR3aRag?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app) (ER) |
-| Crank-driven ticks | `hydra_cpi::create` [lib.rs:156](linefi/programs/linefi/src/lib.rs#L156), `require_hydra_crank` [lib.rs:192](linefi/programs/linefi/src/lib.rs#L192) | [a crank tick](https://explorer.solana.com/tx/3TRDLvyQ5z61SRyMpoTgZ5e9LM5PDVn4FCdeVzg7kdxt7g7gYCRWTBwDBy35rdD5TsHbioPp4AYkDM9RpCt2rNAt?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app) · [position history: 68 ER txs](https://explorer.solana.com/address/GTAdn9S9KaGft7eVftf2V1cEWn91Krm1P7Bfcsaf4meb?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app) |
-| Real-time oracle on ER | `read_oracle` [helpers.rs:63](linefi/programs/linefi/src/helpers.rs#L63) (owner `PriCems5…`) | every tick |
-| On-chain scoring | `step_outcome` / `weighted_score_bps` [scoring.rs:13](linefi/programs/linefi/src/scoring.rs#L13) | position account |
-| Commit + undelegate | `commit_and_undelegate` [helpers.rs:28](linefi/programs/linefi/src/helpers.rs#L28), `#[commit]` [contexts.rs:64](linefi/programs/linefi/src/contexts.rs#L64) | [settle](https://explorer.solana.com/tx/5gT9bUsKzevp1TNnQtA35jT94aAQMPXmBHeHVsgvGrnrc2Pp1W7tLzeKqX1DR45ahCrEXJZCaDyQEQDyUcfmBohv?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app) (ER) · [undelegation](https://explorer.solana.com/tx/z6ZEaC9JCwRoZZxvNBhKkBp9eZyvYG97LnkNR6H9GaAvgKybaDBkPRQoHcwtBBAHL98GXkzvU3mZwm5otnmAAD5?cluster=devnet) (base) |
-| Win an asset you own | `claim` [lib.rs:241](linefi/programs/linefi/src/lib.rs#L241), Core mint [card.rs:45](linefi/programs/linefi/src/card.rs#L45) | [claim](https://explorer.solana.com/tx/5RC6WbJBZfxpWNfAssRvG6m4A4sHbehj6qjcU4RzW7AVEVJNiaj5QgnnnWJ54YkpzKhpN3GGHCzRKn7GaovLg1MM?cluster=devnet) · [Line Card](https://explorer.solana.com/address/Exao9uJhA6EhWWdnmz7v6Xrki7VBqLnM3nCZVF9Dsohj?cluster=devnet) |
-| Only owner/session key starts | `NotStarter` check [lib.rs:129](linefi/programs/linefi/src/lib.rs#L129) | stranger rejected in e2e (`strangerStartRejected: true`) |
-| House stays solvent | liability [lib.rs:77](linefi/programs/linefi/src/lib.rs#L77) | house PDA `linefi-house` |
+| ER-enabled program | `#[ephemeral]` [lib.rs:51](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/lib.rs#L51) | [program](https://explorer.solana.com/address/DYZDcWAawdGvAqVFaaqmzEiz5E9yxXsghBcTCWeNFXUE?cluster=devnet) |
+| Delegate position to ER | `delegate_position` [lib.rs:112](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/lib.rs#L112), `#[delegate]` [contexts.rs:32](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/contexts.rs#L32) | [open+delegate](https://explorer.solana.com/tx/5DybFLGoU6zKhDsEWk7c8w8jRmBepSXhBmE2j15Uk4PREdne2GQYEp1XriJ76sjBhnKpyW2rh6CTSxZaVs6d93Rn?cluster=devnet) (base) |
+| VRF request (CPI) | `start_round` → `invoke_signed_vrf` [lib.rs:150](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/lib.rs#L150) | [start_round](https://explorer.solana.com/tx/4kxx9SfGNrS4wAKpzPFsEvdK5WxgF54fGrmwqc7FoKa1k4oBw51KhTpdRxdfhhVGkLmxoTJpLjLBvxxR1x3VeDbP?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app) (ER) |
+| VRF callback → Wild Second | `reveal_wild` [lib.rs:179](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/lib.rs#L179), `#[vrf_callback]` [contexts.rs:43](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/contexts.rs#L43) | [reveal_wild](https://explorer.solana.com/tx/JexduU4NMAowEYnAy7N2fQFGhXEzKD9Dop6oJav3nU5j1a1UEF7pqLTXPegqRiRNVKo4rRDeGTc24vjWaR3aRag?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app) (ER) |
+| Crank-driven ticks | `hydra_cpi::create` [lib.rs:156](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/lib.rs#L156), `require_hydra_crank` [lib.rs:192](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/lib.rs#L192) | [a crank tick](https://explorer.solana.com/tx/3TRDLvyQ5z61SRyMpoTgZ5e9LM5PDVn4FCdeVzg7kdxt7g7gYCRWTBwDBy35rdD5TsHbioPp4AYkDM9RpCt2rNAt?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app) · [position history: 68 ER txs](https://explorer.solana.com/address/GTAdn9S9KaGft7eVftf2V1cEWn91Krm1P7Bfcsaf4meb?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app) |
+| Real-time oracle on ER | `read_oracle` [helpers.rs:63](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/helpers.rs#L63) (owner `PriCems5…`) | every tick |
+| On-chain scoring | `step_outcome` / `weighted_score_bps` [scoring.rs:13](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/scoring.rs#L13) | position account |
+| Commit + undelegate | `commit_and_undelegate` [helpers.rs:28](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/helpers.rs#L28), `#[commit]` [contexts.rs:64](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/contexts.rs#L64) | [settle](https://explorer.solana.com/tx/5gT9bUsKzevp1TNnQtA35jT94aAQMPXmBHeHVsgvGrnrc2Pp1W7tLzeKqX1DR45ahCrEXJZCaDyQEQDyUcfmBohv?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app) (ER) · [undelegation](https://explorer.solana.com/tx/z6ZEaC9JCwRoZZxvNBhKkBp9eZyvYG97LnkNR6H9GaAvgKybaDBkPRQoHcwtBBAHL98GXkzvU3mZwm5otnmAAD5?cluster=devnet) (base) |
+| Win an asset you own | `claim` [lib.rs:241](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/lib.rs#L241), Core mint [card.rs:45](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/card.rs#L45) | [claim](https://explorer.solana.com/tx/5RC6WbJBZfxpWNfAssRvG6m4A4sHbehj6qjcU4RzW7AVEVJNiaj5QgnnnWJ54YkpzKhpN3GGHCzRKn7GaovLg1MM?cluster=devnet) · [Line Card](https://explorer.solana.com/address/Exao9uJhA6EhWWdnmz7v6Xrki7VBqLnM3nCZVF9Dsohj?cluster=devnet) |
+| Only owner/session key starts | `NotStarter` check [lib.rs:129](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/lib.rs#L129) | stranger rejected in e2e (`strangerStartRejected: true`) |
+| House stays solvent | liability [lib.rs:77](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/lib.rs#L77) | house PDA `linefi-house` |
 
 ## Verify in 6 calls (agent or human judge)
 
@@ -100,7 +100,7 @@ cd linefi && yarn && node scripts/e2e.cjs
 - Each second `t` (1…59): hit if `sign(line[t] − line[t−1]) == sign(price[t] − price[t−1])`. Flat market seconds are skipped; unrecorded seconds count as misses.
 - Wild Second (VRF) weighs 5×. `score = weighted hits / weighted counted`.
 - `payout = stake × 2 × score × 0.97` → a perfect call pays **1.94×**, ~51.5% is break-even.
-- Unit tests: `cargo test -p linefi` ([scoring.rs](linefi/programs/linefi/src/scoring.rs)).
+- Unit tests: `cargo test -p linefi` ([scoring.rs](https://github.com/Ashar20/linefi-solana/blob/a4a7b12d9fc2436bb61ed4cf375c838a356d06d0/linefi/programs/linefi/src/scoring.rs)).
 
 ## Repo
 
