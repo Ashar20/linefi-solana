@@ -1,0 +1,15 @@
+node_modules
+.next
+!linefi/target/idl
+!linefi/target/types
+.env*
+!.env.example
+*.so
+linefi/target/deploy/*.json
+.DS_Store
+.vercel
+.secrets
+linefi/target/*
+!linefi/target/idl/
+!linefi/target/types/
+screenshots/

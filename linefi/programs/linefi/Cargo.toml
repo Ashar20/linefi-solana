@@ -1,0 +1,29 @@
+[package]
+name = "linefi"
+version = "0.1.0"
+description = "LineFi: draw the next 60 seconds of SOL, scored live on a MagicBlock Ephemeral Rollup"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "linefi"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+anchor-lang = { version = "=1.0.2", features = ["init-if-needed"] }
+ephemeral-rollups-sdk = { git = "https://github.com/magicblock-labs/ephemeral-rollups-sdk.git", rev = "6e13c390184640494c5430d8473df3d94cc765ee", features = ["anchor", "vrf", "crank"] }
+hydra-api = "0.2"
+mpl-core = "0.12.1"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
