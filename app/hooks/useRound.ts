@@ -4,7 +4,7 @@ import { Keypair, type PublicKey } from "@solana/web3.js";
 import { DELEGATION_PROGRAM, OPEN_TIMEOUT, PROGRAM_ID, STATUS, positionPda } from "@/lib/config";
 import {
   Player, Position, base, claimTx, decodePosition, er, errMsg, fetchPosition,
-  openAndDelegateTx, sendBase, sendEr, settleTx, startRoundTx, abortOpenTx,
+  openAndDelegateTx, sendBase, sendEr, settleTx, startRoundTx, abortOpenTx, refundOpenTx, closePositionTx,
 } from "@/lib/chain";
 import { loadBurner } from "@/lib/keys";
 import type { Layer } from "@/lib/explorer";
@@ -33,6 +33,8 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
   const [sigs, setSigs] = useState<SigEntry[]>([]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [card, setCard] = useState<string | null>(null);
+  const [exists, setExists] = useState(false);
+  const [closing, setClosing] = useState(false);
   const run = useRef(0);
   const burner = useRef<Keypair | null>(null);
 
@@ -77,7 +79,26 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
         p = await refresh();
       }
       if (!p || stale(p)) throw new Error("Position has not reached the Ephemeral Rollup yet");
-      if (p.status === STATUS.open && !p.starter.equals(b.publicKey) && !p.owner.equals(b.publicKey)) {
+      if (p.status === STATUS.open && (p.starter.equals(b.publicKey) || p.owner.equals(b.publicKey))) {
+        setPhase("starting");
+        let started = false;
+        let last: unknown = null;
+        for (let i = 0; i < 3 && live() && !started; i++) {
+          try {
+            add("start_round + VRF + Hydra crank", await sendEr(await startRoundTx(b.publicKey, position, p.openedTs), b), "er");
+            started = true;
+          } catch (e) {
+            last = e;
+            console.error("start_round failed", e);
+            await sleep(1500);
+            p = (await refresh()) ?? p;
+            if (p.status !== STATUS.open) started = true;
+          }
+        }
+        if (!started) onError(`Round could not start (${errMsg(last)}) · refunding your stake`);
+        p = (await refresh()) ?? p;
+      }
+      if (p.status === STATUS.open) {
         setPhase("refunding");
         const wait = (p.openedTs + OPEN_TIMEOUT + 2) * 1000 - Date.now();
         if (wait > 0) await sleep(wait);
@@ -93,11 +114,6 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
         if (!sig) throw new Error("Could not refund the unstarted round");
         add("abort_open (refund)", sig, "er");
         return await waitClaimable(id, user);
-      }
-      if (p.status === STATUS.open) {
-        setPhase("starting");
-        add("start_round + VRF + Hydra crank", await sendEr(await startRoundTx(b.publicKey, position, p.games), b), "er");
-        p = (await refresh()) ?? p;
       }
       if (p.startTs) setStartedAt(p.startTs * 1000);
       if (p.status === STATUS.live) setPhase("live");
@@ -120,7 +136,7 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
         let last: unknown = null;
         for (let i = 0; i < 20 && live() && !sig; i++) {
           try {
-            sig = await sendEr(await settleTx(b.publicKey, position), b);
+            sig = await sendEr(await settleTx(b.publicKey, position, p.openedTs), b);
           } catch (e) {
             last = e;
             await sleep(1500);
@@ -134,7 +150,29 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
     } finally {
       er.removeAccountChangeListener(sub).catch(() => {});
     }
-  }, [waitClaimable]);
+  }, [waitClaimable, onError]);
+
+  const refundBase = useCallback(async (id: number, user: Player, p: Position) => {
+    setPhase("refunding");
+    const wait = (p.openedTs + OPEN_TIMEOUT + 2) * 1000 - Date.now();
+    if (wait > 0) await sleep(wait);
+    if (id !== run.current) return;
+    let sig: string | null = null;
+    let last: unknown = null;
+    for (let i = 0; i < 6 && id === run.current && !sig; i++) {
+      try {
+        sig = await sendBase(await refundOpenTx(user.publicKey), user);
+      } catch (e) {
+        last = e;
+        await sleep(3000);
+      }
+    }
+    if (!sig) throw last ?? new Error("Could not refund the unstarted round");
+    add("refund_open (stake back)", sig, "base");
+    const r = await fetchPosition(base, user.publicKey);
+    if (r) setPos(r.pos);
+    setPhase("idle");
+  }, []);
 
   const resume = useCallback(async (user: Player) => {
     const id = ++run.current;
@@ -144,8 +182,10 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
     try {
       const r = await fetchPosition(base, user.publicKey);
       if (id !== run.current) return;
+      setExists(!!r);
       if (!r) return setPhase("idle"), setPos(null);
       setPos(r.pos);
+      if (r.owner.equals(PROGRAM_ID) && r.pos.status === STATUS.open) return await refundBase(id, user, r.pos);
       const midRound = r.owner.equals(DELEGATION_PROGRAM) || r.pos.status === STATUS.settled;
       if (midRound) setSigs(JSON.parse(localStorage.getItem(sigKey(user)) ?? "[]"));
       if (r.owner.equals(DELEGATION_PROGRAM)) return await driveEr(id, user);
@@ -156,7 +196,7 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
       const r = await fetchPosition(base, user.publicKey).catch(() => null);
       setPhase(r?.owner.equals(DELEGATION_PROGRAM) ? "stalled" : r?.pos.status === STATUS.settled ? "claimable" : "idle");
     }
-  }, [driveEr, onError]);
+  }, [driveEr, refundBase, onError]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from localStorage / chain
@@ -165,6 +205,7 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
       run.current++;
       setPhase("idle");
       setPos(null);
+      setExists(false);
     }
   }, [player, resume]);
 
@@ -178,6 +219,7 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
     try {
       setPhase("opening");
       add("open_position + delegate", await sendBase(await openAndDelegateTx(user.publicKey, stakeLamports, line, (burner.current ??= loadBurner()).publicKey), user), "base");
+      setExists(true);
       setPhase("delegating");
       for (let i = 0; i < 80 && id === run.current; i++) {
         const a = await er.getAccountInfo(positionPda(user.publicKey)).catch(() => null);
@@ -210,6 +252,20 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
     }
   }, [player, onError]);
 
+  const close = useCallback(async () => {
+    const user = player;
+    if (!user) return;
+    setClosing(true);
+    try {
+      add("close_position (rent back)", await sendBase(await closePositionTx(user.publicKey), user), "base");
+      setExists(false);
+    } catch (e) {
+      onError(errMsg(e));
+    } finally {
+      setClosing(false);
+    }
+  }, [player, onError]);
+
   const retry = useCallback(() => player && resume(player), [player, resume]);
   const reset = useCallback(() => {
     setCard(null);
@@ -218,5 +274,5 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
     setStartedAt(null);
   }, []);
 
-  return { phase, pos, sigs, startedAt, card, lock, claim, reset, retry };
+  return { phase, pos, sigs, startedAt, card, exists, closing, lock, claim, close, reset, retry };
 }

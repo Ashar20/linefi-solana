@@ -4,6 +4,7 @@ import { PRICE_FEED } from "@/lib/config";
 import { er, parseFeed } from "@/lib/chain";
 
 export type Sample = { t: number; p: number };
+const KEY = "linefi.samples";
 
 /** Live SOL/USD from the MagicBlock oracle account on the Ephemeral Rollup. */
 export function useOracle() {
@@ -12,6 +13,12 @@ export function useOracle() {
 
   useEffect(() => {
     let alive = true;
+    try {
+      const saved: Sample[] = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+      const now = Date.now();
+      if (!samples.current.length) samples.current = saved.filter((x) => x.t > now - 180_000 && x.t <= now && x.p > 0);
+    } catch {}
+    const save = setInterval(() => localStorage.setItem(KEY, JSON.stringify(samples.current.slice(-400))), 3000);
     const push = (data: Buffer) => {
       const { price: p } = parseFeed(data);
       if (!p) return;
@@ -32,6 +39,7 @@ export function useOracle() {
     return () => {
       alive = false;
       clearInterval(poll);
+      clearInterval(save);
       er.removeAccountChangeListener(sub).catch(() => {});
     };
   }, []);

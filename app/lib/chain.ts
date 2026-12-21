@@ -30,6 +30,7 @@ export type Position = {
   crank: PublicKey;
   starter: PublicKey;
   openedTs: number;
+  startSlot: number;
 };
 
 export const base = new Connection(RPC, "confirmed");
@@ -67,6 +68,7 @@ export function decodePosition(data: Buffer): Position {
     crank: r.crank,
     starter: r.starter,
     openedTs: num(r.openedTs),
+    startSlot: num(r.startSlot),
   };
 }
 
@@ -126,13 +128,15 @@ export async function openAndDelegateTx(user: PublicKey, stakeLamports: number, 
   return new Transaction().add(ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }), open, del);
 }
 
-export function crankPda(position: PublicKey, games: number) {
+/** Seeded by the position's opened_ts, so a closed-and-reopened position never reuses a crank. */
+export function crankPda(position: PublicKey, openedTs: number) {
   const seed = Buffer.alloc(32);
-  seed.writeUInt32LE(games, 0);
+  seed.writeUInt32LE(openedTs >>> 0, 0);
+  seed.writeUInt32LE(Math.floor(openedTs / 2 ** 32) >>> 0, 4);
   return PublicKey.findProgramAddressSync([Buffer.from("crank"), position.toBuffer(), seed], HYDRA_PROGRAM)[0];
 }
 
-export const startRoundTx = (burner: PublicKey, position: PublicKey, games: number) =>
+export const startRoundTx = (burner: PublicKey, position: PublicKey, openedTs: number) =>
   program.methods
     .startRound()
     .accountsPartial({
@@ -140,15 +144,32 @@ export const startRoundTx = (burner: PublicKey, position: PublicKey, games: numb
       position,
       priceFeed: PRICE_FEED,
       oracleQueue: VRF_QUEUE,
-      crank: crankPda(position, games),
+      crank: crankPda(position, openedTs),
     })
     .transaction();
 
-export const settleTx = (burner: PublicKey, position: PublicKey) =>
-  program.methods.settle().accountsPartial({ payer: burner, position }).transaction();
+const MAGIC_VAULT = new PublicKey("MagicVau1t999999999999999999999999999999999");
+
+/** Settle also cancels the round's crank so it stops firing after undelegation. */
+export const settleTx = (burner: PublicKey, position: PublicKey, openedTs: number) =>
+  program.methods
+    .settle()
+    .accountsPartial({ payer: burner, position })
+    .remainingAccounts([
+      { pubkey: crankPda(position, openedTs), isSigner: false, isWritable: true },
+      { pubkey: MAGIC_VAULT, isSigner: false, isWritable: true },
+      { pubkey: HYDRA_PROGRAM, isSigner: false, isWritable: false },
+    ])
+    .transaction();
 
 export const abortOpenTx = (burner: PublicKey, position: PublicKey) =>
   program.methods.abortOpen().accountsPartial({ payer: burner, position }).transaction();
+
+export const refundOpenTx = (user: PublicKey) =>
+  program.methods.refundOpen().accountsPartial({ user, house: HOUSE_PDA, position: positionPda(user) }).transaction();
+
+export const closePositionTx = (user: PublicKey) =>
+  program.methods.closePosition().accountsPartial({ user, position: positionPda(user) }).transaction();
 
 export const claimTx = (user: PublicKey, lineCard: PublicKey) =>
   program.methods.claim().accountsPartial({ user, house: HOUSE_PDA, position: positionPda(user), lineCard }).transaction();
@@ -159,8 +180,16 @@ export async function fetchPosition(conn: Connection, user: PublicKey) {
   return { owner: info.owner, pos: decodePosition(info.data) };
 }
 
+/** Mirrors the program: null when the market was flat or a second went unrecorded (skipped, not a miss). */
 export function stepOutcome(line: number[], actual: number[], t: number): boolean | null {
+  if (!actual[t - 1] || !actual[t]) return null;
   const real = Math.sign(actual[t] - actual[t - 1]);
   if (real === 0) return null;
   return Math.sign(line[t] - line[t - 1]) === real;
+}
+
+/** The Wild Second's outcome once that second has been scored: true hit, false miss, null skipped, undefined pending. */
+export function wildOutcome(p: Position): boolean | null | undefined {
+  if (!p.wild || p.tick <= p.wild) return undefined;
+  return stepOutcome(p.line, p.actual, p.wild);
 }

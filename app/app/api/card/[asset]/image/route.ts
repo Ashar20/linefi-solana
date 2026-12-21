@@ -41,8 +41,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ asset: 
 
   const marks = [...market].map((m, i) => {
     const x = x0 + i * dx;
-    if (m === "-") return `<rect x="${x + dx / 2 - 2}" y="664" width="4" height="4" fill="#8b897c"/>`;
-    const hit = m !== "?" && drawn[i] === m;
+    if (m === "-" || m === "?") return `<rect x="${x + dx / 2 - 2}" y="664" width="4" height="4" fill="#8b897c"/>`;
+    const hit = drawn[i] === m;
     return `<rect x="${x + 1}" y="652" width="${dx - 2}" height="28" fill="${hit ? "#cfeedd" : "#f9d6e2"}" stroke="#26262b"/><rect x="${x + dx / 2 - 3}" y="663" width="6" height="6" fill="${hit ? "#2a6a4f" : "#b0402c"}"/>`;
   });
   const wx = x0 + (wild - 1) * dx;

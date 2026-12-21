@@ -7,6 +7,7 @@ import { LAMPORTS, PROGRAM_ID } from "@/lib/config";
 import { addrUrl, short } from "@/lib/explorer";
 import { usePlayer } from "@/components/PlayerProvider";
 import { PageHero } from "@/components/PageHero";
+import styles from "./leaderboard.module.css";
 
 const DISC = bs58.encode(Uint8Array.from(idl.accounts.find((a) => a.name === "Position")!.discriminator));
 
@@ -36,15 +37,15 @@ export default function Leaderboard() {
 
   return (
     <main>
-      <PageHero eyebrow="§ Leaderboard · read from chain" title="Who reads the market best." scene="ledger" tone="mint">
+      <PageHero eyebrow="§ Leaderboard · read from chain" title="Who reads the market best." tone="mint" art={<Top5 rows={rows} />}>
         <p>Every LineFi position account on Solana devnet, ranked by net SOL won and then by best round.</p>
       </PageHero>
-      <div style={{ overflowX: "auto", border: "1px solid var(--rule-strong)", background: "var(--ledger)" }}>
-        <table style={{ minWidth: "36rem" }}>
+      <div className={styles.wrap}>
+        <table className={styles.table}>
           <thead>
             <tr>
-              {["#", "Player", "Net SOL", "Best round", "Games", "Wins", "Staked"].map((h) => (
-                <th key={h} className="eyebrow" style={{ margin: 0 }}>
+              {["#", "Player", "Net SOL", "Best round", "Games", "Wins", "Staked"].map((h, i) => (
+                <th key={h} className={`eyebrow ${i > 3 ? styles.extra : ""}`} style={{ margin: 0 }}>
                   {h}
                 </th>
               ))}
@@ -59,7 +60,7 @@ export default function Leaderboard() {
                   <td>{i + 1}</td>
                   <td>
                     <a href={addrUrl(p.owner.toBase58())} target="_blank" rel="noreferrer">
-                      {short(p.owner.toBase58(), 5)}
+                      {short(p.owner.toBase58(), 4)}
                     </a>
                     {me && <span className="chip" data-tone="held" style={{ marginLeft: "0.5rem" }}>you</span>}
                   </td>
@@ -68,9 +69,9 @@ export default function Leaderboard() {
                     {net.toFixed(4)}
                   </td>
                   <td>{(p.bestBps / 100).toFixed(1)}%</td>
-                  <td>{p.games}</td>
-                  <td>{p.wins}</td>
-                  <td className="muted">{(p.totalStaked / LAMPORTS).toFixed(3)}</td>
+                  <td className={styles.extra}>{p.games}</td>
+                  <td className={styles.extra}>{p.wins}</td>
+                  <td className={`muted ${styles.extra}`}>{(p.totalStaked / LAMPORTS).toFixed(3)}</td>
                 </tr>
               );
             })}
@@ -81,5 +82,29 @@ export default function Leaderboard() {
         {err && <p role="alert" style={{ padding: "var(--s-5)", margin: 0 }}>{err}</p>}
       </div>
     </main>
+  );
+}
+
+function Top5({ rows }: { rows: Position[] | null }) {
+  return (
+    <div className={styles.top} aria-label="Top five on chain">
+      <div className={styles.topHead}>
+        <span>top 5</span>
+        <span className="muted">live from devnet</span>
+      </div>
+      {(rows ?? []).slice(0, 5).map((p, i) => {
+        const net = (p.totalPaid - p.totalStaked) / LAMPORTS;
+        return (
+          <div key={p.owner.toBase58()} className={styles.topRow}>
+            <span className="muted">{i + 1}</span>
+            <span>{short(p.owner.toBase58(), 4)}</span>
+            <span style={{ color: net >= 0 ? "var(--gilt)" : "var(--seal)" }}>{(net >= 0 ? "+" : "") + net.toFixed(4)}</span>
+            <span>{(p.bestBps / 100).toFixed(1)}%</span>
+          </div>
+        );
+      })}
+      {!rows && <div className={`${styles.topRow} muted`}>reading positions…</div>}
+      <div className={`${styles.topFoot} muted`}>getProgramAccounts(Position)</div>
+    </div>
   );
 }

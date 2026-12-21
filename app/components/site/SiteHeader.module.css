@@ -23,8 +23,15 @@
   .link { padding: var(--s-2) var(--s-3); }
   .right { margin-left: auto; }
 }
+.brief { display: none; }
 @media (max-width: 40rem) {
-  .right .price { display: none; }
-  .addr { display: none; }
-  .right { margin-left: 0; width: 100%; justify-content: flex-start; }
+  .header { position: sticky; }
+  .inner { flex-wrap: nowrap; gap: var(--s-2); padding: var(--s-2) var(--s-3); }
+  .brand, .full, .addr, .right .price, .instant, .walletGuest { display: none; }
+  .brief { display: inline; }
+  .nav { order: 0; width: auto; margin-right: auto; }
+  .link { padding: var(--s-2) var(--s-2); font-size: var(--step--1); }
+  .right { margin-left: 0; flex-wrap: nowrap; }
+  .guest { padding: 0.4rem; gap: var(--s-1); font-size: 0.72rem; white-space: nowrap; }
+  .right :global(.wallet-adapter-button) { padding: 0 0.6rem; height: 2.2rem; font-size: 0.72rem; }
 }

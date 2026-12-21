@@ -3,7 +3,7 @@ import { programUrl } from "@/lib/explorer";
 import styles from "./SiteFooter.module.css";
 
 const COLS = [
-  { head: "Play", links: [["/", "Draw a round"], ["/leaderboard", "Leaderboard"], ["/proof", "How it works"]] },
+  { head: "Play", links: [["/", "Draw a round"], ["/leaderboard", "Leaderboard"], ["/how-it-works", "How it works"]] },
   { head: "On chain", links: [[programUrl(), "Program on devnet"], ["https://docs.magicblock.gg", "MagicBlock Ephemeral Rollups"], ["https://faucet.solana.com", "Devnet faucet"]] },
 ];
 

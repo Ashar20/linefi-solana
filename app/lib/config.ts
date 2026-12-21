@@ -19,9 +19,14 @@ export const STAKES = [0.005, 0.01, 0.02, 0.05];
 export const LAMPORTS = 1e9;
 export const HOUSE_EDGE = 0.03;
 export const OPEN_TIMEOUT = 120;
+export const TICK_SLOTS = 100;
+/** 8-byte discriminator + Position::INIT_SPACE. */
+export const POSITION_SPACE = 1137;
+export const FEE_HEADROOM = 0.003;
+export const FAUCET_BELOW = 0.02;
 
 export const [HOUSE_PDA] = PublicKey.findProgramAddressSync([Buffer.from("linefi-house")], PROGRAM_ID);
 export const positionPda = (user: PublicKey) =>
-  PublicKey.findProgramAddressSync([Buffer.from("position"), user.toBuffer()], PROGRAM_ID)[0];
+  PublicKey.findProgramAddressSync([Buffer.from("linefi-position"), user.toBuffer()], PROGRAM_ID)[0];
 
 export const STATUS = { idle: 0, open: 1, live: 2, done: 3, settled: 4 } as const;

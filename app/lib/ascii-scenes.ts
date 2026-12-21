@@ -34,28 +34,6 @@ const tape: Scene = (g, t) => {
   put(g, 22, 17, "[" + bar(seen ? hits / seen : 0, 14) + "]", seen && hits / seen >= 0.52 ? GREEN : RED);
 };
 
-const ledger: Scene = (g, t) => {
-  box(g, 1, 0, 54, 19);
-  put(g, 3, 1, "LEADERBOARD", INK);
-  put(g, 38, 1, "read from chain", MUTED);
-  hline(g, 2, 2, 52);
-  put(g, 3, 3, "#  player        net SOL   best   games", MUTED);
-  const rows: [string, number, number, number][] = [["player-a", 0.0412, 81.2, 9], ["player-b", 0.0188, 74.0, 6], ["player-c", 0.0039, 59.7, 3], ["player-d", -0.0021, 51.3, 4], ["player-e", -0.0098, 50.9, 2]];
-  const shift = Math.floor(t / 2.5) % 2;
-  rows.forEach(([p, net, best, games], i) => {
-    const y = 5 + i * 2;
-    const n = net + (i === 1 && shift ? 0.0031 : 0);
-    put(g, 3, y, String(i + 1));
-    put(g, 6, y, p);
-    put(g, 20, y, (n >= 0 ? "+" : "") + n.toFixed(4), n >= 0 ? GREEN : RED);
-    put(g, 31, y, best.toFixed(1) + "%");
-    put(g, 40, y, String(games));
-  });
-  hline(g, 2, 15, 52);
-  put(g, 3, 16, "next round" + blink(t, " >", "  "), MUTED);
-  put(g, 3, 17, typed("getProgramAccounts(Position)", cycle(t, 8), 1, 14), BLUE);
-};
-
 const proof: Scene = (g, t) => {
   box(g, 1, 0, 54, 19);
   put(g, 3, 1, "round log");
@@ -79,5 +57,5 @@ const proof: Scene = (g, t) => {
   put(g, 3, 17, "every step has an explorer link" + blink(t), MUTED);
 };
 
-export const SCENES = { tape, ledger, proof } satisfies Record<string, Scene>;
+export const SCENES = { tape, proof } satisfies Record<string, Scene>;
 export type SceneName = keyof typeof SCENES;

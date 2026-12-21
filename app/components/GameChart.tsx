@@ -40,6 +40,7 @@ export function GameChart({ samples, drawing, line, pos, anchor, onLine, onRejec
   const stroke_ = useRef<Pt[]>([]);
   const active = useRef(false);
   const view = useRef<View>({ w: 0, h: 0, mid: 0, lo: 0, hi: 1 });
+  const wildAt = useRef<{ key: string; t: number } | null>(null);
 
   const yOf = (p: number, v: View) => 18 + (1 - (p - v.lo) / (v.hi - v.lo)) * (v.h - 58);
   const xOfIdx = (i: number, v: View) => v.mid + (i / (POINTS - 1)) * (v.w - v.mid - 14);
@@ -65,7 +66,10 @@ export function GameChart({ samples, drawing, line, pos, anchor, onLine, onRejec
       const end = an && !isDrawing ? an : Date.now();
       const hist = (samples.current ?? []).filter((s) => s.t >= end - WINDOW && s.t <= end);
       const lineP = live ? live.line.map((v) => (v - live.line[0] + live.actual[0]) / PRICE_SCALE) : ln;
-      const actual = live ? live.actual.slice(0, live.tick).map((v) => v / PRICE_SCALE) : [];
+      const recorded: [number, number][] = live
+        ? live.actual.slice(0, live.tick).flatMap((v, i) => (v ? [[i, v / PRICE_SCALE] as [number, number]] : []))
+        : [];
+      const actual = recorded.map(([, p]) => p);
       const vals = [...hist.map((s) => s.p), ...(lineP ?? []), ...actual];
       const last = hist.at(-1)?.p ?? actual.at(-1) ?? 0;
       let lo = vals.length ? Math.min(...vals) : last - 1;
@@ -128,6 +132,13 @@ export function GameChart({ samples, drawing, line, pos, anchor, onLine, onRejec
         ctx.stroke();
       };
 
+      if (isDrawing && (!hist.length || hist[0].t > end - WINDOW * 0.6)) {
+        ctx.fillStyle = MUTED;
+        ctx.textAlign = "center";
+        ctx.fillText(hist.length ? (v.mid < 220 ? "warming up" : "warming up · history streams in") : v.mid < 220 ? "connecting…" : "connecting to the oracle…", v.mid / 2, base / 2 - 24);
+        ctx.textAlign = "left";
+      }
+
       if (hist.length > 1) {
         stroke(INK, 1.5, hist.map((s) => [((s.t - (end - WINDOW)) / WINDOW) * v.mid, yOf(s.p, v)]));
         if (isDrawing) {
@@ -140,8 +151,19 @@ export function GameChart({ samples, drawing, line, pos, anchor, onLine, onRejec
       if (live?.wild) {
         const x = xOfIdx(live.wild - 0.5, v);
         const bw = Math.max(8, xOfIdx(1, v) - xOfIdx(0, v));
-        ctx.fillStyle = BUTTER;
+        const key = `${live.startTs}-${live.wild}`;
+        if (wildAt.current?.key !== key) wildAt.current = { key, t: Date.now() };
+        const age = Date.now() - wildAt.current.t;
+        const flash = age < 1800 && Math.floor(age / 180) % 2 === 0;
+        ctx.fillStyle = flash ? GILT_LINE : BUTTER;
         ctx.fillRect(x - bw / 2, 0, bw, base);
+        if (age < 1800) {
+          ctx.fillStyle = AMBER;
+          ctx.font = `500 13px ${mono}`;
+          ctx.textAlign = "center";
+          ctx.fillText(`VRF → second ${live.wild} counts 5×`, Math.min(Math.max(x, v.mid + 110), w - 110), 52);
+          ctx.textAlign = "left";
+        }
         ctx.strokeStyle = GILT_LINE;
         ctx.strokeRect(Math.round(x - bw / 2) + 0.5, 0.5, Math.round(bw), base - 1);
         ctx.fillStyle = AMBER;
@@ -166,13 +188,22 @@ export function GameChart({ samples, drawing, line, pos, anchor, onLine, onRejec
       }
 
       if (live && actual.length) {
-        stroke(INK, 2.5, actual.map((p, i) => [xOfIdx(i, v), yOf(p, v)]));
-        const [hx, hy] = [xOfIdx(actual.length - 1, v), yOf(actual.at(-1)!, v)];
+        stroke(INK, 2.5, recorded.map(([i, p]) => [xOfIdx(i, v), yOf(p, v)]));
+        const [hx, hy] = [xOfIdx(recorded.at(-1)![0], v), yOf(actual.at(-1)!, v)];
         const r = live.status === 2 && Math.floor(Date.now() / 400) % 2 ? 5 : 4;
         ctx.fillStyle = INK;
         ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
         ctx.font = `500 13px ${mono}`;
         ctx.textAlign = "center";
+        if (live.wild) {
+          const wx = xOfIdx(live.wild - 0.5, v);
+          const bw = Math.max(12, xOfIdx(1, v) - xOfIdx(0, v));
+          ctx.fillStyle = BUTTER;
+          ctx.fillRect(wx - bw / 2, base + 1, bw, h - base - 1);
+          ctx.strokeStyle = AMBER;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(Math.round(wx - bw / 2) + 0.5, base + 1.5, Math.round(bw) - 1, h - base - 3);
+        }
         for (let t = 1; t < live.tick; t++) {
           const o = stepOutcome(live.line, live.actual, t);
           ctx.fillStyle = o === null ? MUTED : o ? GILT : SEAL;
