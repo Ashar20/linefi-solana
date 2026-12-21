@@ -8,17 +8,29 @@ fn dir(a: i64, b: i64) -> i8 {
     (b - a).signum() as i8
 }
 
-/// Some(hit) when the market moved in second `t`; None when it was flat (not counted).
-/// A second with no recorded price counts as a miss, so stopping a round early never helps.
+/// Some(hit) when the market moved in second `t`; None when it was flat or a price is missing (not counted).
+/// Ticks are fired by the crank, not the player, so a missed second never counts against anyone.
 pub fn step_outcome(line: &[i64; POINTS], actual: &[i64; POINTS], t: usize) -> Option<bool> {
     if actual[t - 1] == 0 || actual[t] == 0 {
-        return Some(false);
+        return None;
     }
     let real = dir(actual[t - 1], actual[t]);
     (real != 0).then(|| dir(line[t - 1], line[t]) == real)
 }
 
-/// Share of market moves called correctly, with the Wild Second counted 5x. Flat market → 5000 (stake back).
+/// Score and payout for a finished round. Nothing counted (flat market) → exactly the stake back.
+pub fn settle_round(line: &[i64; POINTS], actual: &[i64; POINTS], wild: usize, stake: u64) -> (u16, u64) {
+    let counted = (1..POINTS).any(|t| step_outcome(line, actual, t).is_some());
+    let score = weighted_score_bps(line, actual, wild);
+    (score, if counted { payout_for(stake, score) } else { stake })
+}
+
+/// Most a round can pay: every move called.
+pub fn max_payout(stake: u64) -> u64 {
+    payout_for(stake, BPS as u16)
+}
+
+/// Share of market moves called correctly, with the Wild Second counted 5x.
 pub fn weighted_score_bps(line: &[i64; POINTS], actual: &[i64; POINTS], wild: usize) -> u16 {
     let (mut hit, mut total) = (0u32, 0u32);
     for t in 1..POINTS {
@@ -73,12 +85,11 @@ mod tests {
     }
 
     #[test]
-    fn flat_market_refunds() {
+    fn flat_market_refunds_stake() {
         let flat = arr(|_| 100);
         let up = arr(|i| 100 + i as i64);
-        let s = weighted_score_bps(&up, &flat, 9);
-        assert_eq!(s, 5_000);
-        assert_eq!(payout_for(1_000, s), 970);
+        assert_eq!(settle_round(&up, &flat, 9, 1_000), (5_000, 1_000));
+        assert_eq!(max_payout(1_000), 1_940);
     }
 
     #[test]
@@ -100,13 +111,16 @@ mod tests {
     }
 
     #[test]
-    fn unrecorded_seconds_count_as_misses() {
+    fn unrecorded_seconds_are_skipped() {
         let mut real = arr(|i| 100 + i as i64);
-        for v in real.iter_mut().skip(30) {
-            *v = 0;
-        }
-        let line = arr(|i| 100 + i as i64);
-        assert_eq!(weighted_score_bps(&line, &real, 45), (29 * 10_000 / 63) as u16);
+        real[20] = 0;
+        let mut line = arr(|i| 200 - i as i64);
+        line[30] = line[29] + 1; // only second 30 called right
+        assert_eq!(step_outcome(&line, &real, 20), None);
+        assert_eq!(step_outcome(&line, &real, 21), None);
+        // 57 counted seconds, one hit
+        assert_eq!(weighted_score_bps(&line, &real, 45), (10_000 / 61) as u16);
+        assert_eq!(settle_round(&line, &real, 45, 1_000).1, payout_for(1_000, (10_000 / 61) as u16));
     }
 
     #[test]

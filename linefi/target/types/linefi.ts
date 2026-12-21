@@ -42,6 +42,13 @@ export type Linefi = {
               {
                 "kind": "const",
                 "value": [
+                  108,
+                  105,
+                  110,
+                  101,
+                  102,
+                  105,
+                  45,
                   112,
                   111,
                   115,
@@ -75,7 +82,7 @@ export type Linefi = {
     {
       "name": "claim",
       "docs": [
-        "Base layer: pay out of the house and reset the position for the next round."
+        "Base layer: pay out of the house, mint the Line Card, reset the position for the next round."
       ],
       "discriminator": [
         62,
@@ -126,6 +133,13 @@ export type Linefi = {
               {
                 "kind": "const",
                 "value": [
+                  108,
+                  105,
+                  110,
+                  101,
+                  102,
+                  105,
+                  45,
                   112,
                   111,
                   115,
@@ -163,7 +177,66 @@ export type Linefi = {
       "args": []
     },
     {
+      "name": "closePosition",
+      "docs": [
+        "Base layer: close an idle position and take back its rent."
+      ],
+      "discriminator": [
+        123,
+        134,
+        81,
+        0,
+        49,
+        68,
+        98,
+        98
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  110,
+                  101,
+                  102,
+                  105,
+                  45,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "delegatePosition",
+      "docs": [
+        "Only MagicBlock's validator may run the round: it is the one writing the state that comes back to Solana."
+      ],
       "discriminator": [
         194,
         231,
@@ -319,6 +392,13 @@ export type Linefi = {
               {
                 "kind": "const",
                 "value": [
+                  108,
+                  105,
+                  110,
+                  101,
+                  102,
+                  105,
+                  45,
                   112,
                   111,
                   115,
@@ -516,6 +596,13 @@ export type Linefi = {
               {
                 "kind": "const",
                 "value": [
+                  108,
+                  105,
+                  110,
+                  101,
+                  102,
+                  105,
+                  45,
                   112,
                   111,
                   115,
@@ -661,6 +748,87 @@ export type Linefi = {
       ]
     },
     {
+      "name": "refundOpen",
+      "docs": [
+        "Base layer: a position opened but never delegated is refunded in full after the open timeout."
+      ],
+      "discriminator": [
+        229,
+        105,
+        121,
+        50,
+        160,
+        250,
+        173,
+        1
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "house",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  110,
+                  101,
+                  102,
+                  105,
+                  45,
+                  104,
+                  111,
+                  117,
+                  115,
+                  101
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  110,
+                  101,
+                  102,
+                  105,
+                  45,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "revealWild",
       "discriminator": [
         167,
@@ -724,6 +892,13 @@ export type Linefi = {
               {
                 "kind": "const",
                 "value": [
+                  108,
+                  105,
+                  110,
+                  101,
+                  102,
+                  105,
+                  45,
                   112,
                   111,
                   115,
@@ -783,6 +958,13 @@ export type Linefi = {
               {
                 "kind": "const",
                 "value": [
+                  108,
+                  105,
+                  110,
+                  101,
+                  102,
+                  105,
+                  45,
                   112,
                   111,
                   115,
@@ -865,7 +1047,8 @@ export type Linefi = {
     {
       "name": "tick",
       "docs": [
-        "ER, fired by this round's Hydra crank once a second: nobody (player included) picks the timing."
+        "ER, fired by this round's Hydra crank once a second: nobody (player included) picks the timing.",
+        "The second is read from the slot, so a skipped fire leaves a gap instead of shifting later seconds."
       ],
       "discriminator": [
         92,
@@ -886,6 +1069,13 @@ export type Linefi = {
               {
                 "kind": "const",
                 "value": [
+                  108,
+                  105,
+                  110,
+                  101,
+                  102,
+                  105,
+                  45,
                   112,
                   111,
                   115,
@@ -914,6 +1104,63 @@ export type Linefi = {
         }
       ],
       "args": []
+    },
+    {
+      "name": "withdraw",
+      "docs": [
+        "House authority takes profit, never touching what open positions could still win."
+      ],
+      "discriminator": [
+        183,
+        18,
+        70,
+        156,
+        148,
+        109,
+        161,
+        34
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "house"
+          ]
+        },
+        {
+          "name": "house",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  110,
+                  101,
+                  102,
+                  105,
+                  45,
+                  104,
+                  111,
+                  117,
+                  115,
+                  101
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "lamports",
+          "type": "u64"
+        }
+      ]
     }
   ],
   "accounts": [
@@ -1058,6 +1305,21 @@ export type Linefi = {
       "code": 6011,
       "name": "wildPending",
       "msg": "Waiting for the VRF Wild Second"
+    },
+    {
+      "code": 6012,
+      "name": "badValidator",
+      "msg": "Position must be delegated to the MagicBlock validator"
+    },
+    {
+      "code": 6013,
+      "name": "payoutTooHigh",
+      "msg": "Payout exceeds the maximum for this stake"
+    },
+    {
+      "code": 6014,
+      "name": "houseLocked",
+      "msg": "Withdrawal would leave the house unable to cover open positions"
     }
   ],
   "types": [
@@ -1105,7 +1367,7 @@ export type Linefi = {
           {
             "name": "liability",
             "docs": [
-              "Max payout still owed to open positions (2x each stake)."
+              "Max payout still owed to open positions (1.94x each stake)."
             ],
             "type": "u64"
           }
@@ -1206,6 +1468,13 @@ export type Linefi = {
           {
             "name": "openedTs",
             "type": "i64"
+          },
+          {
+            "name": "startSlot",
+            "docs": [
+              "ER slot of the round's first crank fire: second t is scored from slot start_slot + (t-1)*100."
+            ],
+            "type": "u64"
           }
         ]
       }

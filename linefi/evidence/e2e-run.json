@@ -3,63 +3,58 @@
   "base": "https://rpc.magicblock.app/devnet",
   "er": "https://devnet-as.magicblock.app",
   "txs": {
-    "init_house": {
-      "sig": "7UWrAG57Mp8vAvLM3o8GumGvPwD7D13Xi5ChjogGHQgzdSY3FquL2dTRo83JPXjHWSmDPVFyfgHX3aSicx7tMZ6",
-      "layer": "base",
-      "url": "https://explorer.solana.com/tx/7UWrAG57Mp8vAvLM3o8GumGvPwD7D13Xi5ChjogGHQgzdSY3FquL2dTRo83JPXjHWSmDPVFyfgHX3aSicx7tMZ6?cluster=devnet"
-    },
     "fund_player": {
-      "sig": "Fagatptq7MNY41JcCyYrkMFbwVxEVLFcH2isi7YVff4QBwv9pYoPzSGJvWTe7aLQJLZaWq1Ma4nzkxBoLvkqUhV",
+      "sig": "4Di2MiK16YZxiHKCE655VBb5k3Pe4tZemMBSDqxFWkAwKryfJy1shdN3WfzoaCmeEEt81wPVU1bS3XXpLb6nH59x",
       "layer": "base",
-      "url": "https://explorer.solana.com/tx/Fagatptq7MNY41JcCyYrkMFbwVxEVLFcH2isi7YVff4QBwv9pYoPzSGJvWTe7aLQJLZaWq1Ma4nzkxBoLvkqUhV?cluster=devnet"
+      "url": "https://explorer.solana.com/tx/4Di2MiK16YZxiHKCE655VBb5k3Pe4tZemMBSDqxFWkAwKryfJy1shdN3WfzoaCmeEEt81wPVU1bS3XXpLb6nH59x?cluster=devnet"
     },
     "open+delegate": {
-      "sig": "5DybFLGoU6zKhDsEWk7c8w8jRmBepSXhBmE2j15Uk4PREdne2GQYEp1XriJ76sjBhnKpyW2rh6CTSxZaVs6d93Rn",
+      "sig": "48hnNjEcvk7JGBx17eKqS9mvLKB2n4oHmF3EuKYbfGnAJn2gz3gD1n3LKCLSXMueEshMc2omMM5tDr8oPauc6qeq",
       "layer": "base",
-      "url": "https://explorer.solana.com/tx/5DybFLGoU6zKhDsEWk7c8w8jRmBepSXhBmE2j15Uk4PREdne2GQYEp1XriJ76sjBhnKpyW2rh6CTSxZaVs6d93Rn?cluster=devnet"
+      "url": "https://explorer.solana.com/tx/48hnNjEcvk7JGBx17eKqS9mvLKB2n4oHmF3EuKYbfGnAJn2gz3gD1n3LKCLSXMueEshMc2omMM5tDr8oPauc6qeq?cluster=devnet"
     },
     "start_round": {
-      "sig": "4kxx9SfGNrS4wAKpzPFsEvdK5WxgF54fGrmwqc7FoKa1k4oBw51KhTpdRxdfhhVGkLmxoTJpLjLBvxxR1x3VeDbP",
+      "sig": "4r5nWmJRkLt4Xu9cbn7nkAEcgSszpBed8VPxfYm31R61ua6NHmTUNQDhbJFZEHbLe1rSUP6DAp8NtGX6nnERHkAN",
       "layer": "er",
-      "url": "https://explorer.solana.com/tx/4kxx9SfGNrS4wAKpzPFsEvdK5WxgF54fGrmwqc7FoKa1k4oBw51KhTpdRxdfhhVGkLmxoTJpLjLBvxxR1x3VeDbP?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app"
+      "url": "https://explorer.solana.com/tx/4r5nWmJRkLt4Xu9cbn7nkAEcgSszpBed8VPxfYm31R61ua6NHmTUNQDhbJFZEHbLe1rSUP6DAp8NtGX6nnERHkAN?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app"
     },
     "crank_tick": {
-      "sig": "3TRDLvyQ5z61SRyMpoTgZ5e9LM5PDVn4FCdeVzg7kdxt7g7gYCRWTBwDBy35rdD5TsHbioPp4AYkDM9RpCt2rNAt",
+      "sig": "2hc8U5QiHY2cdtQ2iwpQPMqwHganWa4LzLYfdv57h4sMzPXeEq7UU17L53UqET4CoBonyZMtMkr8xdjBKwMigGnE",
       "layer": "er",
-      "url": "https://explorer.solana.com/tx/3TRDLvyQ5z61SRyMpoTgZ5e9LM5PDVn4FCdeVzg7kdxt7g7gYCRWTBwDBy35rdD5TsHbioPp4AYkDM9RpCt2rNAt?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app"
+      "url": "https://explorer.solana.com/tx/2hc8U5QiHY2cdtQ2iwpQPMqwHganWa4LzLYfdv57h4sMzPXeEq7UU17L53UqET4CoBonyZMtMkr8xdjBKwMigGnE?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app"
     },
     "vrf_reveal": {
-      "sig": "JexduU4NMAowEYnAy7N2fQFGhXEzKD9Dop6oJav3nU5j1a1UEF7pqLTXPegqRiRNVKo4rRDeGTc24vjWaR3aRag",
+      "sig": "5bhJKQ8GhbeVxiD8daq9oARnKD9eWnUFZyg2gJrupF7RA4NEve2A6wAheoyEKKasJgXcTKXrubFwx7vMfQfqbuDx",
       "layer": "er",
-      "url": "https://explorer.solana.com/tx/JexduU4NMAowEYnAy7N2fQFGhXEzKD9Dop6oJav3nU5j1a1UEF7pqLTXPegqRiRNVKo4rRDeGTc24vjWaR3aRag?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app"
+      "url": "https://explorer.solana.com/tx/5bhJKQ8GhbeVxiD8daq9oARnKD9eWnUFZyg2gJrupF7RA4NEve2A6wAheoyEKKasJgXcTKXrubFwx7vMfQfqbuDx?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app"
     },
     "settle": {
-      "sig": "5gT9bUsKzevp1TNnQtA35jT94aAQMPXmBHeHVsgvGrnrc2Pp1W7tLzeKqX1DR45ahCrEXJZCaDyQEQDyUcfmBohv",
+      "sig": "2e3PrAWq2V91rngLBfhXHpoVZAoA4tXoNKsx7C7jNLZpc61ZJDGWBTVC7uNBr4qFHg7WdNcbTKxw6k91yjkNFgfH",
       "layer": "er",
-      "url": "https://explorer.solana.com/tx/5gT9bUsKzevp1TNnQtA35jT94aAQMPXmBHeHVsgvGrnrc2Pp1W7tLzeKqX1DR45ahCrEXJZCaDyQEQDyUcfmBohv?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app"
+      "url": "https://explorer.solana.com/tx/2e3PrAWq2V91rngLBfhXHpoVZAoA4tXoNKsx7C7jNLZpc61ZJDGWBTVC7uNBr4qFHg7WdNcbTKxw6k91yjkNFgfH?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app"
     },
     "undelegate": {
-      "sig": "z6ZEaC9JCwRoZZxvNBhKkBp9eZyvYG97LnkNR6H9GaAvgKybaDBkPRQoHcwtBBAHL98GXkzvU3mZwm5otnmAAD5",
+      "sig": "3rjcVhe53YnzBqSyLVGBA5YF3si9U1X21soqEhDkDrhXVk7bxVhE6Z4PCbBfnzw6Tjsco5H15Cc28qQ679FbdTDe",
       "layer": "base",
-      "url": "https://explorer.solana.com/tx/z6ZEaC9JCwRoZZxvNBhKkBp9eZyvYG97LnkNR6H9GaAvgKybaDBkPRQoHcwtBBAHL98GXkzvU3mZwm5otnmAAD5?cluster=devnet"
+      "url": "https://explorer.solana.com/tx/3rjcVhe53YnzBqSyLVGBA5YF3si9U1X21soqEhDkDrhXVk7bxVhE6Z4PCbBfnzw6Tjsco5H15Cc28qQ679FbdTDe?cluster=devnet"
     },
     "claim": {
-      "sig": "5RC6WbJBZfxpWNfAssRvG6m4A4sHbehj6qjcU4RzW7AVEVJNiaj5QgnnnWJ54YkpzKhpN3GGHCzRKn7GaovLg1MM",
+      "sig": "4qYzdY3uzSAu6Km2Y3WmiLmJD42zrbZ76XS7jN6ruffuyuXebU4MHHtEzxogdm1fy417B7EUJMzvehtcREThjTDY",
       "layer": "base",
-      "url": "https://explorer.solana.com/tx/5RC6WbJBZfxpWNfAssRvG6m4A4sHbehj6qjcU4RzW7AVEVJNiaj5QgnnnWJ54YkpzKhpN3GGHCzRKn7GaovLg1MM?cluster=devnet"
+      "url": "https://explorer.solana.com/tx/4qYzdY3uzSAu6Km2Y3WmiLmJD42zrbZ76XS7jN6ruffuyuXebU4MHHtEzxogdm1fy417B7EUJMzvehtcREThjTDY?cluster=devnet"
     }
   },
-  "player": "A1cKJbD92X7e5pAFszxSKLs42R6gYMBt9L2WyUJVk8a8",
-  "position": "GTAdn9S9KaGft7eVftf2V1cEWn91Krm1P7Bfcsaf4meb",
-  "starter": "352mFJeeFv7yKJUxwPz3h6kktcBraj3e7Ndxvr9SgPBZ",
-  "crank": "6uUxERngL2JigNRAUnnF3ZcCYcDoiWy6GJT6CWyqzfj4",
+  "player": "82XN1YqaE4B643K5Fe61KvtRZxLzn8ncGuDVPJHnkCLD",
+  "position": "DxhG1QTSGe9HcGgo4PxKPnEnchwiA6W68cPGXUgLjLn6",
+  "starter": "6Ux63tSAyVbaUHLBJJyXd45PifMq1VWfC2cfZwEF5AdN",
+  "crank": "Ap3KLPNE871RQ5gBAWZYLswEPr1UHXjCLzMACiqW5UbB",
   "strangerStartRejected": true,
-  "erSignaturesOnPosition": 65,
-  "wildSecond": 1,
-  "liveScore": "26/53",
-  "scoreBps": 5263,
-  "payoutLamports": "20420440",
-  "lineCard": "Exao9uJhA6EhWWdnmz7v6Xrki7VBqLnM3nCZVF9Dsohj",
-  "lineCardUrl": "https://explorer.solana.com/address/Exao9uJhA6EhWWdnmz7v6Xrki7VBqLnM3nCZVF9Dsohj?cluster=devnet",
-  "positionErUrl": "https://explorer.solana.com/address/GTAdn9S9KaGft7eVftf2V1cEWn91Krm1P7Bfcsaf4meb?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app"
+  "erSignaturesOnPosition": 63,
+  "wildSecond": 31,
+  "liveScore": "18/28",
+  "scoreBps": 6428,
+  "payoutLamports": "24940640",
+  "lineCard": "2zHHhMpc69pmA9uuRWfxzULsLoNqz2YnzJAT6cUygyZF",
+  "lineCardUrl": "https://explorer.solana.com/address/2zHHhMpc69pmA9uuRWfxzULsLoNqz2YnzJAT6cUygyZF?cluster=devnet",
+  "positionErUrl": "https://explorer.solana.com/address/DxhG1QTSGe9HcGgo4PxKPnEnchwiA6W68cPGXUgLjLn6?cluster=custom&customUrl=https%3A%2F%2Fdevnet-as.magicblock.app"
 }

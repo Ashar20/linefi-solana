@@ -20,6 +20,7 @@ use ephemeral_rollups_sdk::vrf::types::SerializableAccountMeta;
 mod contexts;
 mod card;
 mod helpers;
+mod payouts;
 mod scoring;
 mod state;
 
@@ -32,7 +33,9 @@ pub use state::*;
 declare_id!("DYZDcWAawdGvAqVFaaqmzEiz5E9yxXsghBcTCWeNFXUE");
 
 pub const HOUSE_SEED: &[u8] = b"linefi-house";
-pub const POSITION_SEED: &[u8] = b"position";
+pub const POSITION_SEED: &[u8] = b"linefi-position";
+/// The only MagicBlock ER validator positions may be delegated to.
+pub const ER_VALIDATOR: Pubkey = pubkey!("MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57");
 pub const ORACLE_PROGRAM: Pubkey = pubkey!("PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd");
 pub const SOL_USD_FEED: Pubkey = pubkey!("ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu");
 pub const MIN_STAKE: u64 = 1_000_000;
@@ -73,10 +76,10 @@ pub mod linefi {
         let house_info = ctx.accounts.house.to_account_info();
         pay_into_house(&ctx.accounts.user, &house_info, &ctx.accounts.system_program, stake)?;
         let reserve = Rent::get()?.minimum_balance(house_info.data_len());
-        let max_payout = stake * 2;
+        let max = max_payout(stake);
         let free = house_info.lamports().saturating_sub(reserve).saturating_sub(ctx.accounts.house.liability);
-        require!(free >= max_payout, LineFiError::HouseTooSmall);
-        ctx.accounts.house.liability += max_payout;
+        require!(free >= max, LineFiError::HouseTooSmall);
+        ctx.accounts.house.liability += max;
 
         let pos = &mut ctx.accounts.position;
         let pos_info = pos.to_account_info();
@@ -106,19 +109,36 @@ pub mod linefi {
         pos.actual = [0; POINTS];
         pos.payout = 0;
         pos.score_bps = 0;
+        pos.start_slot = 0;
         Ok(())
     }
 
+    /// Only MagicBlock's validator may run the round: it is the one writing the state that comes back to Solana.
     pub fn delegate_position(ctx: Context<DelegatePosition>) -> Result<()> {
+        let validator = ctx.remaining_accounts.first().map(|a| a.key());
+        require!(validator == Some(ER_VALIDATOR), LineFiError::BadValidator);
         ctx.accounts.delegate_position(
             &ctx.accounts.user,
             &[POSITION_SEED, ctx.accounts.user.key().as_ref()],
-            DelegateConfig {
-                validator: ctx.remaining_accounts.first().map(|a| a.key()),
-                ..Default::default()
-            },
+            DelegateConfig { validator, ..Default::default() },
         )?;
         Ok(())
+    }
+
+    /// Base layer: a position opened but never delegated is refunded in full after the open timeout.
+    pub fn refund_open(ctx: Context<RefundOpen>) -> Result<()> {
+        payouts::refund_open(ctx)
+    }
+
+    /// Base layer: close an idle position and take back its rent.
+    pub fn close_position(ctx: Context<ClosePosition>) -> Result<()> {
+        require!(ctx.accounts.position.status == Status::Idle as u8, LineFiError::WrongStatus);
+        Ok(())
+    }
+
+    /// House authority takes profit, never touching what open positions could still win.
+    pub fn withdraw(ctx: Context<Withdraw>, lamports: u64) -> Result<()> {
+        payouts::withdraw(ctx, lamports)
     }
 
     /// ER: record the opening price and ask VRF which second is the Wild Second (5x weight).
@@ -139,7 +159,7 @@ pub mod linefi {
             oracle_queue: ctx.accounts.oracle_queue.key(),
             callback_program_id: ID,
             callback_discriminator: instruction::RevealWild::DISCRIMINATOR.to_vec(),
-            caller_seed: vrf_seed(&pos_key, ctx.accounts.position.games),
+            caller_seed: vrf_seed(&pos_key, ctx.accounts.position.opened_ts),
             accounts_metas: Some(vec![SerializableAccountMeta {
                 pubkey: pos_key,
                 is_signer: false,
@@ -149,10 +169,12 @@ pub mod linefi {
         }, VRF_IDENTITY);
         ctx.accounts.invoke_signed_vrf(&ctx.accounts.payer.to_account_info(), &ix)?;
 
-        let seed = crank_seed(ctx.accounts.position.games);
+        let seed = crank_seed(ctx.accounts.position.opened_ts);
         let (expected, _) = find_ephemeral_crank_pda(&pos_key.to_bytes(), &seed);
         require_keys_eq!(ctx.accounts.crank.key(), Pubkey::new_from_array(expected.to_bytes()), LineFiError::BadCrank);
         let (metas, data) = scheduled_tick(&pos_key);
+        let start_slot = Clock::get()?.slot + TICK_INTERVAL_SLOTS;
+        ctx.accounts.position.start_slot = start_slot;
         hydra_cpi::create(
             &ctx.accounts.position.to_account_info(),
             &ctx.accounts.crank.to_account_info(),
@@ -161,8 +183,9 @@ pub mod linefi {
             &CreateArgs {
                 seed,
                 // The position PDA owns the crank and the program never cancels it: nobody can stop a round.
+                // Exactly 59 fires, so the crank is spent by the time the round settles.
                 authority: pos_key.to_bytes(),
-                start_slot: Clock::get()?.slot + TICK_INTERVAL_SLOTS,
+                start_slot,
                 interval_slots: TICK_INTERVAL_SLOTS,
                 remaining: (POINTS - 1) as u64,
                 priority_tip: 0,
@@ -188,22 +211,34 @@ pub mod linefi {
     }
 
     /// ER, fired by this round's Hydra crank once a second: nobody (player included) picks the timing.
+    /// The second is read from the slot, so a skipped fire leaves a gap instead of shifting later seconds.
     pub fn tick(ctx: Context<Tick>) -> Result<()> {
         require_hydra_crank(&ctx.accounts.instructions_sysvar.to_account_info(), &ctx.accounts.position.crank, 0)?;
-        let price = read_oracle(&ctx.accounts.price_feed)?;
         let pos = &mut ctx.accounts.position;
-        require!(pos.status == Status::Live as u8, LineFiError::WrongStatus);
-        let t = pos.tick as usize;
-        require!(t < POINTS, LineFiError::RoundOver);
-
-        pos.actual[t] = price;
-        match step_outcome(&pos.line, &pos.actual, t) {
-            Some(true) => { pos.correct += 1; pos.counted += 1; }
-            Some(false) => pos.counted += 1,
-            None => {}
+        if pos.status != Status::Live as u8 {
+            return Ok(());
         }
-        pos.tick += 1;
-        if pos.tick as usize == POINTS {
+        let slot = Clock::get()?.slot;
+        let t = 1 + (slot.saturating_sub(pos.start_slot) / TICK_INTERVAL_SLOTS) as usize;
+        if t >= POINTS {
+            pos.tick = POINTS as u8;
+            pos.status = Status::Done as u8;
+            return Ok(());
+        }
+        if t < pos.tick as usize {
+            return Ok(());
+        }
+        // A stale oracle leaves the second unrecorded (skipped in the score) rather than stopping the crank.
+        if let Ok(price) = read_oracle(&ctx.accounts.price_feed) {
+            pos.actual[t] = price;
+            match step_outcome(&pos.line, &pos.actual, t) {
+                Some(true) => { pos.correct += 1; pos.counted += 1; }
+                Some(false) => pos.counted += 1,
+                None => {}
+            }
+        }
+        pos.tick = (t + 1) as u8;
+        if t + 1 == POINTS {
             pos.status = Status::Done as u8;
         }
         Ok(())
@@ -212,14 +247,19 @@ pub mod linefi {
     /// ER: weight the Wild Second, fix the payout, and hand the position back to Solana.
     pub fn settle(ctx: Context<Settle>) -> Result<()> {
         let pos = &mut ctx.accounts.position;
+        // Past the last scheduled second (+2 s): the round is over even if a crank fire was skipped.
+        let ended = Clock::get()?.slot >= pos.start_slot + (POINTS as u64 + 1) * TICK_INTERVAL_SLOTS;
+        if ended && pos.status == Status::Live as u8 {
+            pos.status = Status::Done as u8;
+        }
         let timed_out = Clock::get()?.unix_timestamp > pos.start_ts + ROUND_TIMEOUT_SECS;
         let live = pos.status == Status::Live as u8 || pos.status == Status::Done as u8;
         require!(live, LineFiError::WrongStatus);
         require!(timed_out || pos.status == Status::Done as u8, LineFiError::RoundRunning);
         require!(timed_out || pos.wild != 0, LineFiError::WildPending);
-        let score_bps = weighted_score_bps(&pos.line, &pos.actual, pos.wild as usize);
+        let (score_bps, payout) = settle_round(&pos.line, &pos.actual, pos.wild as usize, pos.stake);
         pos.score_bps = score_bps;
-        pos.payout = payout_for(pos.stake, score_bps);
+        pos.payout = payout;
         pos.status = Status::Settled as u8;
         emit!(RoundSettled { owner: pos.owner, score_bps, payout: pos.payout });
         hand_back(&ctx)
@@ -237,41 +277,9 @@ pub mod linefi {
         hand_back(&ctx)
     }
 
-    /// Base layer: pay out of the house and reset the position for the next round.
+    /// Base layer: pay out of the house, mint the Line Card, reset the position for the next round.
     pub fn claim(ctx: Context<Claim>) -> Result<()> {
-        let pos = &mut ctx.accounts.position;
-        require!(pos.status == Status::Settled as u8, LineFiError::WrongStatus);
-        let payout = pos.payout;
-        if pos.score_bps > 0 || payout != pos.stake {
-            card::mint_line_card(
-                &ctx.accounts.mpl_core_program.to_account_info(),
-                &ctx.accounts.line_card.to_account_info(),
-                &ctx.accounts.user.to_account_info(),
-                &ctx.accounts.house.to_account_info(),
-                &ctx.accounts.system_program.to_account_info(),
-                pos,
-            )?;
-        }
-        ctx.accounts.house.liability = ctx.accounts.house.liability.saturating_sub(pos.stake * 2);
-        if payout > 0 {
-            let house = ctx.accounts.house.to_account_info();
-            **house.try_borrow_mut_lamports()? -= payout;
-            **ctx.accounts.user.to_account_info().try_borrow_mut_lamports()? += payout;
-        }
-        pos.games += 1;
-        if payout > pos.stake {
-            pos.wins += 1;
-        }
-        pos.total_staked += pos.stake;
-        pos.total_paid += payout;
-        pos.best_bps = pos.best_bps.max(pos.score_bps);
-        pos.status = Status::Idle as u8;
-        let house = &mut ctx.accounts.house;
-        house.rounds += 1;
-        house.total_staked += pos.stake;
-        house.total_paid += payout;
-        emit!(Claimed { owner: pos.owner, payout });
-        Ok(())
+        payouts::claim(ctx)
     }
 }
 

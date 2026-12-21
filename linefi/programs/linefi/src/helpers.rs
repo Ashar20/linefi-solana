@@ -30,17 +30,18 @@ pub(crate) fn hand_back(ctx: &Context<Settle>) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn vrf_seed(position: &Pubkey, round: u32) -> [u8; 32] {
+/// Seeds are keyed by the open time, which never repeats for a position (even after it is closed and reopened).
+pub(crate) fn vrf_seed(position: &Pubkey, opened_ts: i64) -> [u8; 32] {
     let mut seed = position.to_bytes();
-    for (i, b) in round.to_le_bytes().iter().enumerate() {
+    for (i, b) in opened_ts.to_le_bytes().iter().enumerate() {
         seed[i] ^= b;
     }
     seed
 }
 
-pub(crate) fn crank_seed(round: u32) -> [u8; 32] {
+pub(crate) fn crank_seed(opened_ts: i64) -> [u8; 32] {
     let mut seed = [0u8; 32];
-    seed[..4].copy_from_slice(&round.to_le_bytes());
+    seed[..8].copy_from_slice(&opened_ts.to_le_bytes());
     seed
 }
 

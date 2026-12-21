@@ -19,7 +19,7 @@ pub struct House {
     pub rounds: u64,
     pub total_staked: u64,
     pub total_paid: u64,
-    /// Max payout still owed to open positions (2x each stake).
+    /// Max payout still owed to open positions (1.94x each stake).
     pub liability: u64,
 }
 
@@ -46,6 +46,8 @@ pub struct Position {
     pub crank: Pubkey,
     pub starter: Pubkey,
     pub opened_ts: i64,
+    /// ER slot of the round's first crank fire: second t is scored from slot start_slot + (t-1)*100.
+    pub start_slot: u64,
 }
 
 #[event]
@@ -99,4 +101,10 @@ pub enum LineFiError {
     RoundOver,
     #[msg("Waiting for the VRF Wild Second")]
     WildPending,
+    #[msg("Position must be delegated to the MagicBlock validator")]
+    BadValidator,
+    #[msg("Payout exceeds the maximum for this stake")]
+    PayoutTooHigh,
+    #[msg("Withdrawal would leave the house unable to cover open positions")]
+    HouseLocked,
 }

@@ -86,3 +86,29 @@ pub struct Claim<'info> {
     pub mpl_core_program: UncheckedAccount<'info>,
     pub system_program: Program<'info, System>,
 }
+
+#[derive(Accounts)]
+pub struct RefundOpen<'info> {
+    #[account(mut)]
+    pub user: Signer<'info>,
+    #[account(mut, seeds = [HOUSE_SEED], bump = house.bump)]
+    pub house: Account<'info, House>,
+    #[account(mut, seeds = [POSITION_SEED, user.key().as_ref()], bump, constraint = position.owner == user.key() @ LineFiError::WrongOwner)]
+    pub position: Account<'info, Position>,
+}
+
+#[derive(Accounts)]
+pub struct ClosePosition<'info> {
+    #[account(mut)]
+    pub user: Signer<'info>,
+    #[account(mut, close = user, seeds = [POSITION_SEED, user.key().as_ref()], bump, constraint = position.owner == user.key() @ LineFiError::WrongOwner)]
+    pub position: Account<'info, Position>,
+}
+
+#[derive(Accounts)]
+pub struct Withdraw<'info> {
+    #[account(mut)]
+    pub authority: Signer<'info>,
+    #[account(mut, seeds = [HOUSE_SEED], bump = house.bump, has_one = authority)]
+    pub house: Account<'info, House>,
+}

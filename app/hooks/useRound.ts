@@ -9,6 +9,9 @@ import {
 import { loadBurner } from "@/lib/keys";
 import type { Layer } from "@/lib/explorer";
 
+/** 59 one-second ticks after a one-second start delay, plus a little slack. */
+const ROUND_END_SECS = 62;
+
 export type Phase =
   | "loading" | "idle" | "opening" | "delegating" | "starting" | "live"
   | "revealing" | "refunding" | "settling" | "committing" | "claimable" | "claiming" | "claimed" | "stalled";
@@ -117,7 +120,10 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
       }
       if (p.startTs) setStartedAt(p.startTs * 1000);
       if (p.status === STATUS.live) setPhase("live");
-      while (live() && p.status === STATUS.live && Date.now() / 1000 < p.startTs + 180) {
+      // The round ends at its last scheduled second; settle then works even if a crank fire was skipped.
+      const endAt = p.startTs + ROUND_END_SECS;
+      const ended = () => Date.now() / 1000 >= endAt;
+      while (live() && p.status === STATUS.live && !ended()) {
         await sleep(1000);
         p = (await refresh()) ?? p;
       }
@@ -125,8 +131,8 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
       findCrankTick(position, p.startTs).then((sig) => sig && live() && add("tick (signed by Hydra crank)", sig, "er"));
       if (p.status !== STATUS.settled) {
         setPhase(p.status === STATUS.done ? "revealing" : "settling");
-        for (let i = 0; i < 90 && live() && !(p.status === STATUS.done && p.wild); i++) {
-          if (p.status === STATUS.live && Date.now() / 1000 >= p.startTs + 180) break;
+        for (let i = 0; i < 90 && live() && !((p.status === STATUS.done || ended()) && p.wild); i++) {
+          if (Date.now() / 1000 >= p.startTs + 180) break;
           await sleep(500);
           p = (await refresh()) ?? p;
         }
@@ -136,7 +142,7 @@ export function useRound(player: Player | null, onError: (m: string) => void) {
         let last: unknown = null;
         for (let i = 0; i < 20 && live() && !sig; i++) {
           try {
-            sig = await sendEr(await settleTx(b.publicKey, position, p.openedTs), b);
+            sig = await sendEr(await settleTx(b.publicKey, position), b);
           } catch (e) {
             last = e;
             await sleep(1500);

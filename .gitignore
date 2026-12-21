@@ -13,3 +13,5 @@ linefi/target/*
 !linefi/target/idl/
 !linefi/target/types/
 screenshots/
+app/AGENTS.md
+app/CLAUDE.md

@@ -148,19 +148,9 @@ export const startRoundTx = (burner: PublicKey, position: PublicKey, openedTs: n
     })
     .transaction();
 
-const MAGIC_VAULT = new PublicKey("MagicVau1t999999999999999999999999999999999");
 
-/** Settle also cancels the round's crank so it stops firing after undelegation. */
-export const settleTx = (burner: PublicKey, position: PublicKey, openedTs: number) =>
-  program.methods
-    .settle()
-    .accountsPartial({ payer: burner, position })
-    .remainingAccounts([
-      { pubkey: crankPda(position, openedTs), isSigner: false, isWritable: true },
-      { pubkey: MAGIC_VAULT, isSigner: false, isWritable: true },
-      { pubkey: HYDRA_PROGRAM, isSigner: false, isWritable: false },
-    ])
-    .transaction();
+export const settleTx = (burner: PublicKey, position: PublicKey) =>
+  program.methods.settle().accountsPartial({ payer: burner, position }).transaction();
 
 export const abortOpenTx = (burner: PublicKey, position: PublicKey) =>
   program.methods.abortOpen().accountsPartial({ payer: burner, position }).transaction();

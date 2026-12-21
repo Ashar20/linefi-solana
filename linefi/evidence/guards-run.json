@@ -1,0 +1,29 @@
+{
+  "program": "DYZDcWAawdGvAqVFaaqmzEiz5E9yxXsghBcTCWeNFXUE",
+  "checks": {
+    "foreign_validator": {
+      "rejected": "BadValidator"
+    },
+    "open_undelegated": {
+      "sig": "3rmw1k1KA3KVFof6VbS4LMM1NMmu1A8puPH18tdiQm5hAtmcefwErFJJGxVG9R3GpRoLFQgiBTntBPDqfUzJ8LDU"
+    },
+    "refund_too_early": {
+      "rejected": "RoundRunning"
+    },
+    "refund_open": {
+      "sig": "hB95bxWxsFX17JvoVP9K73W13p8JtfF6qYzttAumrtq8pAY5t5FTTavo4W9i5EpKo8w3XAqDnASQMoGvwaNb9tY",
+      "statusAfter": 0
+    },
+    "close_position": {
+      "sig": "5V9M6ZWnuWzPqvEDmrpZNHARtPwFpfSo8RnvZtsakSH3yiNLR8VMWrBFbF1Sdzcx4vzk3fewPS5omgniFM2yrV6j",
+      "closed": true,
+      "netCostLamports": 15000
+    },
+    "withdraw_stranger": {
+      "rejected": "ConstraintHasOne"
+    },
+    "withdraw_over_free": {
+      "rejected": "HouseLocked"
+    }
+  }
+}

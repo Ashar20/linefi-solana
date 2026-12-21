@@ -51,7 +51,7 @@ async function sendEr(tx, signers) {
   }
   evidence.player = player.publicKey.toBase58();
   const pPlayer = prog(base, player);
-  const [position] = w.PublicKey.findProgramAddressSync([Buffer.from("position"), player.publicKey.toBuffer()], pAdmin.programId);
+  const [position] = w.PublicKey.findProgramAddressSync([Buffer.from("linefi-position"), player.publicKey.toBuffer()], pAdmin.programId);
   evidence.position = position.toBase58();
 
   const feed = await er.getAccountInfo(FEED);
@@ -70,8 +70,8 @@ async function sendEr(tx, signers) {
   for (let i = 0; i < 40 && !(await er.getAccountInfo(position)); i++) await sleep(500);
 
   const pEr = prog(er, burner);
-  const games = (await pEr.account.position.fetch(position)).games;
-  const seed = Buffer.alloc(32); seed.writeUInt32LE(games, 0);
+  const openedTs = (await pEr.account.position.fetch(position)).openedTs;
+  const seed = Buffer.alloc(32); seed.writeBigInt64LE(BigInt(openedTs.toString()), 0);
   const [crank] = w.PublicKey.findProgramAddressSync([Buffer.from("crank"), position.toBuffer(), seed], HYDRA);
   evidence.crank = crank.toBase58();
   const stranger = w.Keypair.generate();
