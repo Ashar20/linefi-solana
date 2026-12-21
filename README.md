@@ -129,4 +129,4 @@ Build: `cargo build-sbf --tools-version v1.58 --arch v3` (devnet runs SBPFv3).
 
 ## Team
 
-LineFi team — Fabian Ferno, Philo, Silas.
+LineFi team — Fabian Ferno, Silas.
