@@ -46,8 +46,14 @@ export function RollupFeed({ position, pos, active }: { position: PublicKey | nu
     setEntries([]);
   }, [round]);
 
+  const positionId = position?.toBase58();
+  const positionRef = useRef(position);
   useEffect(() => {
-    if (!position || !active || !round) return;
+    positionRef.current = position;
+  });
+  useEffect(() => {
+    const position = positionRef.current;
+    if (!positionId || !position || !active || !round) return;
     let alive = true;
     let busy = false;
     const poll = async () => {
@@ -65,14 +71,19 @@ export function RollupFeed({ position, pos, active }: { position: PublicKey | nu
               return null; // rate-limited or not indexed yet: retry on the next poll
             }
             if (!tx || !posRef.current) return null;
-            seen.current.add(x.signature);
             const c = classify(tx.meta?.logMessages ?? [], x.slot, posRef.current);
-            if (!c) return null;
-            return { sig: x.signature, slot: x.slot, fee: tx.meta?.fee ?? 0, at: (x.blockTime ?? Date.now() / 1000) - round, ...c };
+            return { sig: x.signature, entry: c && { sig: x.signature, slot: x.slot, fee: tx.meta?.fee ?? 0, at: (x.blockTime ?? Date.now() / 1000) - round, ...c } };
           }),
         );
-        const add = got.filter((e): e is Entry => !!e);
-        if (alive && add.length) setEntries((e) => [...e, ...add].sort((a, b) => b.slot - a.slot));
+        // Only mark signatures seen once their result is kept, so a restarted poll never drops them.
+        if (!alive) return;
+        const add: Entry[] = [];
+        for (const g of got) {
+          if (!g || seen.current.has(g.sig)) continue;
+          seen.current.add(g.sig);
+          if (g.entry) add.push(g.entry);
+        }
+        if (add.length) setEntries((e) => [...e, ...add].sort((a, b) => b.slot - a.slot));
       } catch {}
       busy = false;
     };
@@ -82,7 +93,7 @@ export function RollupFeed({ position, pos, active }: { position: PublicKey | nu
       alive = false;
       clearInterval(i);
     };
-  }, [position, active, round]);
+  }, [positionId, active, round]);
 
   if (!round || (!active && !entries.length)) return null;
   const ticks = entries.filter((e) => e.kind === "tick").length;
