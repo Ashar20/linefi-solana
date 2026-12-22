@@ -14,6 +14,7 @@ const LINKS = [
   ["/", "Play", "Play"],
   ["/leaderboard", "Leaderboard", "Board"],
   ["/how-it-works", "How it works", "How"],
+  ["/pitch", "Pitch", "Pitch"],
 ] as const;
 
 export function Mark({ size = 22 }: { size?: number }) {
