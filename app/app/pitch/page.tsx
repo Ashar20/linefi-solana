@@ -9,6 +9,15 @@ import s from "./pitch.module.css";
 const REPO = "https://github.com/Ashar20/linefi-solana";
 const VERIFY = `${REPO}#verify-in-6-calls-agent-or-human-judge`;
 const CARD = "2zHHhMpc69pmA9uuRWfxzULsLoNqz2YnzJAT6cUygyZF";
+const VIDEO = "https://youtu.be/auD9Ab2b6wo";
+
+function embedUrl(u: string): string {
+  const yt = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([\w-]{11})/);
+  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0`;
+  const loom = u.match(/loom\.com\/(?:share|embed)\/([\w-]+)/);
+  if (loom) return `https://www.loom.com/embed/${loom[1]}`;
+  return u;
+}
 
 type Slide = { id: string; nav: string; tone: string; body: ReactNode };
 
@@ -39,11 +48,37 @@ const SLIDES: Slide[] = [
             <li data-tone="mint">Metaplex Core</li>
             <li data-tone="peach">Solana devnet</li>
           </ul>
+          <div className={s.cta}>
+            <a href={VIDEO} target="_blank" rel="noreferrer" className={s.primary}>
+              ▶ Watch the 3-min demo
+            </a>
+          </div>
         </div>
         <div className={s.art}>
           <PixelArt name="draw" tone="sky" />
         </div>
       </div>
+    ),
+  },
+  {
+    id: "demo",
+    nav: "Demo video",
+    tone: "sky",
+    body: (
+      <>
+        <p className={s.eyebrow}>Pitch &amp; demo · 3 min</p>
+        <div className={s.video}>
+          <iframe
+            src={embedUrl(VIDEO)}
+            title="LineFi pitch and demo"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+          />
+        </div>
+        <p className={s.foot}>
+          <a href={VIDEO} target="_blank" rel="noreferrer">Open the video ↗</a>
+        </p>
+      </>
     ),
   },
   {
@@ -325,6 +360,9 @@ const SLIDES: Slide[] = [
             <Link href="/" className={s.primary}>
               Draw your first line →
             </Link>
+            <a href={VIDEO} target="_blank" rel="noreferrer" className={s.secondary}>
+              ▶ Demo video
+            </a>
             <a href={REPO} target="_blank" rel="noreferrer" className={s.secondary}>
               GitHub ↗
             </a>

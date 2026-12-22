@@ -4,7 +4,7 @@
 
 ▶ **Play (devnet, no wallet needed):** [linefi-solana.vercel.app](https://linefi-solana.vercel.app)
 🧾 **Program (devnet):** [`DYZDcWAawdGvAqVFaaqmzEiz5E9yxXsghBcTCWeNFXUE`](https://explorer.solana.com/address/DYZDcWAawdGvAqVFaaqmzEiz5E9yxXsghBcTCWeNFXUE?cluster=devnet)
-🎬 **Demo video:** DEMO_URL
+🎬 **Demo video:** [youtu.be/auD9Ab2b6wo](https://youtu.be/auD9Ab2b6wo)
 
 Built for **MagicBlock Solana Blitz v11 — Play the Market**.
 
